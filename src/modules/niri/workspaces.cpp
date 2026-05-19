@@ -37,6 +37,12 @@ void Workspaces::doUpdate() {
   const auto& workspaces = gIPC->workspaces();
   std::copy_if(workspaces.cbegin(), workspaces.cend(), std::back_inserter(my_workspaces),
                [&](const auto& ws) {
+                 // On the gajdusek niri fork, workspaces carry is_in_active_activity:
+                 // hide ones not in the current activity. Field absent on upstream
+                 // niri — fall through to the existing output filter, no behavior change.
+                 if (ws.isMember("is_in_active_activity") &&
+                     !ws["is_in_active_activity"].asBool())
+                   return false;
                  if (alloutputs) return true;
                  return ws["output"].asString() == bar_.output->name;
                });
@@ -86,6 +92,13 @@ void Workspaces::doUpdate() {
       style_context->add_class("empty");
     else
       style_context->remove_class("empty");
+
+    // gajdusek fork: workspaces auto-tagged with all activities. Field absent
+    // on upstream → asBool() returns false → class never applied.
+    if (ws["is_sticky"].asBool())
+      style_context->add_class("sticky");
+    else
+      style_context->remove_class("sticky");
 
     std::string name;
     if (ws["name"]) {
